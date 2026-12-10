@@ -93,6 +93,48 @@ return {
     -- Install golang specific config
     require('dap-go').setup {}
 
+    -- === Odin / LLDB ===
+    -- Uwaga: uzywamy lldb-dap z Homebrew LLVM, nie tego z Command Line Tools.
+    -- Ten z CLT (21.0.0) odpowiada `success=false` na zadanie DAP `initialize`;
+    -- wersja z Homebrew (22.x) odpowiada poprawnie. Sciezka przez opt/ nie zawiera
+    -- numeru wersji, wiec przezyje aktualizacje.
+    dap.adapters.lldb = {
+      type = 'executable',
+      command = '/opt/homebrew/opt/llvm/bin/lldb-dap',
+      name = 'lldb',
+    }
+
+    -- Katalog pakietu Odina = katalog pliku, z ktorego startujesz debugowanie.
+    local function odin_pkg()
+      return vim.fn.expand '%:p:h'
+    end
+
+    dap.configurations.odin = {
+      {
+        name = 'Odin: build -debug i uruchom pakiet',
+        type = 'lldb',
+        request = 'launch',
+        -- Bez -debug nie ma informacji o liniach. `odin run` kasuje binarke po
+        -- uruchomieniu, dlatego budujemy jawnie przez `odin build`.
+        program = function()
+          local pkg = odin_pkg()
+          local out = vim.fn.stdpath 'cache' .. '/odin-dap/' .. vim.fn.fnamemodify(pkg, ':t')
+          vim.fn.mkdir(vim.fn.fnamemodify(out, ':h'), 'p')
+          local res = vim.fn.system { 'odin', 'build', pkg, '-debug', '-out:' .. out }
+          if vim.v.shell_error ~= 0 then
+            vim.notify('odin build:\n' .. res, vim.log.levels.ERROR)
+            return dap.ABORT
+          end
+          return out
+        end,
+        -- WAZNE: katalog pakietu, nie korzen repo. Programy otwieraja pliki danych
+        -- sciezkami wzglednymi (np. rules/ -> "db.sqlite").
+        cwd = odin_pkg,
+        stopOnEntry = false,
+        args = {},
+      },
+    }
+
     -- lauch json setup
     require('telescope').load_extension 'dap'
 

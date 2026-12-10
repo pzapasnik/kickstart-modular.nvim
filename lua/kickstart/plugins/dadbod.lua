@@ -1,15 +1,14 @@
 return {
   {
 
-    "tpope/vim-dadbod",
+    'tpope/vim-dadbod',
     dependencis = {
       {
-        "kristijanhusak/vim-dadbod-ui",
-        opts = {}
-
+        'kristijanhusak/vim-dadbod-ui',
+        opts = {},
       },
     },
     opts = {},
-    cmd = "DB"
-  }
+    cmd = 'DB',
+  },
 }
